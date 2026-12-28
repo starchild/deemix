@@ -4,7 +4,7 @@ import { useAppInfoStore } from "@/stores/appInfo";
 import { useTheme } from "@/use/theme";
 import { computed } from "vue";
 
-const { THEMES, currentTheme } = useTheme();
+const { availableThemes, currentTheme } = useTheme();
 const appInfoStore = useAppInfoStore(pinia);
 
 const hasSlimSidebar = computed(() => appInfoStore.hasSlimSidebar);
@@ -18,7 +18,7 @@ const hasSlimSidebar = computed(() => appInfoStore.hasSlimSidebar);
 		role="link"
 	>
 		<div
-			v-for="theme of THEMES"
+			v-for="theme of availableThemes"
 			:key="theme"
 			class="size-6 cursor-pointer rounded-full border-0 border-neutral-500 transition-[border-width]"
 			:class="{

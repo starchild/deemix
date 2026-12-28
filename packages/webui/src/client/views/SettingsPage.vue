@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LayoutPicker from "@/components/LayoutPicker.vue";
 import BaseAccordion from "@/components/globals/BaseAccordion.vue";
 import TemplateVariablesList from "@/components/settings/TemplateVariablesList.vue";
 import { trackTemplateVariables } from "@/data/file-templates";
@@ -6,6 +7,7 @@ import { getSettingsData } from "@/data/settings";
 import { pinia } from "@/stores";
 import { useAppInfoStore } from "@/stores/appInfo";
 import { useLoginStore } from "@/stores/login";
+import { useLayout } from "@/use/layout";
 import { fetchData, postToServer } from "@/utils/api-utils";
 import { flags } from "@/utils/flags";
 import { socket } from "@/utils/socket";
@@ -94,6 +96,32 @@ onMounted(async () => {
 	}
 });
 
+const { isOriginalLayout } = useLayout();
+const page = ref<HTMLElement | null>(null);
+
+// Same order as the groups in the template
+const sections = computed(() => [
+	t("settings.login.title"),
+	t("settings.languages"),
+	t("settings.appearance.title"),
+	t("settings.downloadPath.title"),
+	t("settings.templates.title"),
+	t("settings.folders.title"),
+	t("settings.trackTitles.title"),
+	t("settings.covers.title"),
+	t("settings.tags.head"),
+	t("settings.downloads.title"),
+	t("settings.other.title"),
+	t("settings.spotify.title"),
+]);
+
+function openSection(index: number) {
+	const group = page.value.querySelectorAll(".settings-group")[index];
+
+	if (group instanceof HTMLDetailsElement) group.open = true;
+	group?.scrollIntoView();
+}
+
 onUnmounted(() => {
 	socket.off("updateSettings");
 	// socket.off('accountChanged')
@@ -126,6 +154,7 @@ function saveSettings() {
 	appInfoStore.setShowBitrateTags(appInfoRef.showBitrateTags);
 	appInfoStore.setShowSearchButton(appInfoRef.showSearchButton);
 	appInfoStore.setPreviewVolume(appInfoRef.previewVolume);
+	appInfoStore.setPreferredQuality(Number(settings.value.maxBitrate));
 
 	let changed = false;
 
@@ -282,8 +311,23 @@ function canDownload(bitrate: number) {
 </script>
 
 <template>
-	<div class="fixed-footer">
+	<div ref="page" class="settings-page fixed-footer">
 		<h1 class="mb-8 text-5xl">{{ t("settings.title") }}</h1>
+
+		<nav
+			v-if="!isOriginalLayout"
+			class="settings-nav"
+			:aria-label="t('settings.title')"
+		>
+			<button
+				v-for="(section, index) in sections"
+				:key="section"
+				type="button"
+				@click="openSection(index)"
+			>
+				{{ section }}
+			</button>
+		</nav>
 
 		<div class="settings-group">
 			<h3 class="settings-group__header">
@@ -391,6 +435,9 @@ function canDownload(bitrate: number) {
 					{{ t("settings.appearance.title") }}
 				</h3>
 			</template>
+
+			<p>{{ t("layouts.title") }}</p>
+			<LayoutPicker detailed />
 
 			<label class="with-checkbox">
 				<input v-model="appInfoRef.hasSlimDownloads" type="checkbox" />

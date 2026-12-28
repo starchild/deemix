@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LayoutPicker from "@/components/LayoutPicker.vue";
 import ThemePicker from "@/components/ThemePicker.vue";
 
 import { mainNavItems } from "@/data/sidebar";
@@ -35,7 +36,7 @@ function handleNavClick() {
 	></div>
 
 	<aside
-		class="bg-panels-bg text-foreground left-0 top-0 flex h-screen flex-col transition-transform duration-300 ease-in-out md:relative md:translate-x-0"
+		class="app-sidebar bg-panels-bg text-foreground left-0 top-0 flex h-screen flex-col transition-transform duration-300 ease-in-out md:relative md:translate-x-0"
 		:class="{
 			'slim-sidebar w-20': hasSlimSidebar,
 			'min-w-56': !hasSlimSidebar,
@@ -48,7 +49,7 @@ function handleNavClick() {
 	>
 		<router-link
 			:to="{ name: 'Home' }"
-			class="flex w-full justify-center"
+			class="app-sidebar__logo flex w-full justify-center"
 			@click="handleNavClick"
 		>
 			<img
@@ -60,16 +61,18 @@ function handleNavClick() {
 					'my-5 w-24': !hasSlimSidebar,
 				}"
 			/>
+			<span class="app-sidebar__wordmark">deemix</span>
 		</router-link>
 
-		<nav className="flex flex-col grow">
+		<nav class="app-sidebar__nav flex grow flex-col">
 			<router-link
 				v-for="link in mainNavItems"
 				:key="link.name"
 				:aria-label="link.name"
-				class="hover:bg-background-main text-foreground group relative flex h-16 w-full items-center px-4 no-underline"
+				class="app-sidebar__link hover:bg-background-main text-foreground group relative flex h-16 w-full items-center px-4 no-underline"
 				:class="{
-					'bg-background-main': route.name === link.routerName,
+					'app-sidebar__link--active bg-background-main':
+						route.name === link.routerName,
 					'justify-center': hasSlimSidebar,
 				}"
 				:to="{ name: link.routerName }"
@@ -94,6 +97,7 @@ function handleNavClick() {
 			</router-link>
 		</nav>
 
-		<ThemePicker />
+		<LayoutPicker class="px-2 pb-4" />
+		<ThemePicker class="theme-picker" />
 	</aside>
 </template>

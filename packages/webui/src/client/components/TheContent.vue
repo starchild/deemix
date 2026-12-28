@@ -79,6 +79,7 @@ onMounted(() => {
 	margin: 0 auto;
 	max-width: 1280px;
 	width: var(--container-width);
+	container: content / inline-size;
 	transform: scale(1);
 }
 @media only screen and (min-width: 601px) {
@@ -96,29 +97,9 @@ main {
 	background-color: var(--main-background);
 	padding-right: 5px;
 	width: 100%;
-	height: calc(100vh - 93px);
+	flex: 1;
+	min-height: 0;
 	overflow-y: scroll;
 	overflow-x: hidden;
-}
-
-@media (max-width: 767px) {
-	main {
-		height: calc(100dvh - 93px - env(safe-area-inset-bottom, 0px));
-	}
-}
-
-main::-webkit-scrollbar {
-	width: 10px;
-}
-
-main::-webkit-scrollbar-track {
-	background: var(--main-background);
-}
-
-main::-webkit-scrollbar-thumb {
-	background: var(--main-scroll);
-	border-radius: 4px;
-	width: 6px;
-	padding: 0px 2px;
 }
 </style>

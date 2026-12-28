@@ -41,7 +41,7 @@ const fansNumber = computed(() => {
 </script>
 
 <template>
-	<div class="flex flex-col items-center justify-center">
+	<div class="top-result flex flex-col items-center justify-center">
 		<router-link
 			v-slot="{ navigate }"
 			custom
@@ -55,7 +55,7 @@ const fansNumber = computed(() => {
 					class="h-40 w-40"
 					:is-rounded="info.type !== 'artist'"
 					:is-circle="info.type === 'artist'"
-					:cover="info.picture"
+					:cover="info.picture.replace('/156x156-', '/500x500-')"
 					:link="info.link"
 					@click.stop="$emit('add-to-queue', $event)"
 				/>

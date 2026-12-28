@@ -33,6 +33,8 @@
 		".": "./dist/main.js"
 	},
 	"dependencies": {
+		"@fontsource/barlow": "6.0.0",
+		"@fontsource/barlow-condensed": "6.0.0",
 		"cookie-parser": "1.4.6",
 		"date-fns": "3.6.0",
 		"deemix": "workspace:*",

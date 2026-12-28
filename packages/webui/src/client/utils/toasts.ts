@@ -1,3 +1,4 @@
+import { getToastOffset, useLayout } from "@/use/layout";
 import Toastify from "toastify-js";
 import "toastify-js/src/toastify.css";
 import "@/styles/css/toasts.css";
@@ -117,10 +118,10 @@ export const toast = function (
 					}
 				}
 			},
-			offset: {
-				x: localStorage.getItem("slimSidebar") === "true" ? "3rem" : "14rem",
-				y: undefined,
-			},
+			offset: getToastOffset(
+				useLayout().currentLayout.value,
+				localStorage.getItem("slimSidebar") === "true"
+			),
 		});
 
 		toastObj.showToast();

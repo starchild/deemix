@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import BaseLoadingPlaceholder from "@/components/globals/BaseLoadingPlaceholder.vue";
+import QualityBadge from "@/components/globals/QualityBadge.vue";
 import PreviewControls from "@/components/globals/PreviewControls.vue";
 import ResultsError from "@/components/search/ResultsError.vue";
 import { formatTitle } from "@/data/search";
 import { emitter } from "@/utils/emitter";
 import { convertDuration } from "@/utils/utils";
+import { useTrackQualities } from "@/use/track-qualities";
+import { aggregateDownloadLinks, sendAddToQueue } from "@/utils/downloads";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 interface Props {
@@ -20,6 +24,35 @@ interface Props {
 const { viewInfo, itemsToShow = 6, wantHeaders = false } = defineProps<Props>();
 
 const { t } = useI18n();
+
+const tracks = computed(() => viewInfo?.data?.slice(0, itemsToShow) ?? []);
+const qualities = useTrackQualities(() => tracks.value.map((t) => t.trackID));
+
+const selectedLinks = ref<string[]>([]);
+// Leaves out links of previous searches
+const selectedTracks = computed(() =>
+	tracks.value.filter((track) => selectedLinks.value.includes(track.trackLink))
+);
+const areAllSelected = computed(
+	() =>
+		tracks.value.length > 0 &&
+		selectedTracks.value.length === tracks.value.length
+);
+
+function toggleAll() {
+	selectedLinks.value = areAllSelected.value
+		? []
+		: tracks.value.map((track) => track.trackLink);
+}
+
+function downloadSelected() {
+	sendAddToQueue(
+		aggregateDownloadLinks(
+			selectedTracks.value.map((track) => ({ link: track.trackLink }))
+		)
+	);
+	selectedLinks.value = [];
+}
 
 const playPausePreview = (e: MouseEvent) => {
 	emitter.emit("trackPreview:playPausePreview", e);
@@ -39,6 +72,15 @@ const playPausePreview = (e: MouseEvent) => {
 			<table v-else class="table--tracks table w-full">
 				<thead v-if="wantHeaders">
 					<tr class="capitalize">
+						<th class="h-12 w-8 pb-3">
+							<input
+								type="checkbox"
+								class="cursor-pointer"
+								:aria-label="t('selection.selectAll')"
+								:checked="areAllSelected"
+								@change="toggleAll"
+							/>
+						</th>
 						<th class="h-12 pb-3" colspan="2">
 							{{ t("globals.listTabs.title", 1) }}
 						</th>
@@ -53,9 +95,23 @@ const playPausePreview = (e: MouseEvent) => {
 
 				<tbody>
 					<tr
-						v-for="track in viewInfo.data.slice(0, itemsToShow)"
+						v-for="track in tracks"
 						:key="track.trackLink"
+						:class="{
+							'table__row--selected': selectedLinks.includes(track.trackLink),
+						}"
 					>
+						<td class="w-8">
+							<input
+								v-model="selectedLinks"
+								type="checkbox"
+								class="cursor-pointer"
+								:value="track.trackLink"
+								:aria-label="
+									t('selection.selectTrack', { title: formatTitle(track) })
+								"
+							/>
+						</td>
 						<td class="table__icon table__icon--big">
 							<span
 								class="relative inline-block cursor-pointer rounded"
@@ -78,6 +134,7 @@ const playPausePreview = (e: MouseEvent) => {
 									>explicit</i
 								>
 								{{ formatTitle(track) }}
+								<QualityBadge :quality="qualities[track.trackID]" />
 							</div>
 						</td>
 
@@ -133,6 +190,18 @@ const playPausePreview = (e: MouseEvent) => {
 					</tr>
 				</tbody>
 			</table>
+
+			<div v-if="selectedTracks.length" class="selection-bar">
+				<strong>
+					{{ t("selection.count", { n: selectedTracks.length }) }}
+				</strong>
+				<button type="button" class="btn btn-flat" @click="selectedLinks = []">
+					{{ t("selection.clear") }}
+				</button>
+				<button type="button" class="btn btn-primary" @click="downloadSelected">
+					{{ t("selection.download") }}
+				</button>
+			</div>
 		</template>
 	</section>
 </template>

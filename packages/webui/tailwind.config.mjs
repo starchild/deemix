@@ -19,7 +19,7 @@ export default {
 					900: "hsl(0, 0%, 90%)",
 					930: "hsl(0, 0%, 93%)", // Remove maybe
 				},
-				primary: "hsl(210, 100%, 52%)",
+				primary: "var(--primary-color)",
 				background: {
 					main: "var(--main-background)",
 					secondary: "var(--secondary-background)",

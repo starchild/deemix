@@ -13,6 +13,7 @@ import i18n from "@/plugins/i18n";
 import router from "@/router";
 
 import "@/styles/css/global.css";
+import "@/styles/css/layouts.css";
 
 import "@/styles/vendor/material-icons.css";
 import "@/styles/vendor/OpenSans.css";

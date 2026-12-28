@@ -4,6 +4,7 @@ import { useAppInfoStore } from "@/stores/appInfo";
 import { fetchData } from "@/utils/api-utils";
 import { sendAddToQueue } from "@/utils/downloads";
 import { emitter } from "@/utils/emitter";
+import { toast } from "@/utils/toasts";
 import { isValidURL } from "@/utils/utils";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -122,6 +123,29 @@ async function performSearch(term: string, modifierKey: boolean) {
 	}
 }
 
+/**
+ * Pasting a link is enough to download it, there's no need to press enter
+ */
+async function pasteLink(ev: ClipboardEvent) {
+	const text = ev.clipboardData?.getData("Text").trim();
+
+	// The link analyzer has its own use for links
+	if (!text || !isValidURL(text) || route.name === "Link Analyzer") return;
+
+	ev.preventDefault();
+	const links = text.split(/\s+/);
+
+	// Stays visible, and selected so that the next paste or search replaces it
+	searchbar.value.value = links.join(" ");
+	searchbar.value.select();
+
+	// Looking up a playlist can take a while
+	const toastId = `reading_link_${Date.now()}`;
+	toast(t("toasts.readingLink"), "loading", false, toastId);
+	await sendAddToQueue(links.join(";"));
+	toast(t("toasts.readingLink"), "done", true, toastId);
+}
+
 onMounted(() => {
 	document.addEventListener("keydown", focusSearchBar);
 	document.addEventListener("keyup", deleteSearchBarContent);
@@ -150,6 +174,7 @@ onUnmounted(() => {
 			:placeholder="t('searchbar')"
 			autofocus
 			@keyup="keyPerformSearch($event)"
+			@paste="pasteLink"
 		/>
 
 		<a

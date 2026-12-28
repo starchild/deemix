@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { postToServer } from "@/utils/api-utils";
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 const possibleStates = [
 	"converting",
@@ -14,6 +16,8 @@ interface Props {
 		type: string;
 		downloaded: number;
 		failed: number;
+		/** Tracks that were already on disk */
+		skipped?: number;
 		errors: any[];
 		status: string;
 		size: number;
@@ -36,6 +40,8 @@ interface Props {
 const { queueItem } = defineProps<Props>();
 const emit = defineEmits(["retry-download", "remove-item", "show-errors"]);
 
+const { t } = useI18n();
+
 const isLoading = ref(false);
 const hovered = ref(false);
 
@@ -56,6 +62,23 @@ const finishedWithFails = computed(() => {
 		(hasFails.value || hasErrors.value)
 	);
 });
+const isUpdatable = computed(
+	() =>
+		["playlist", "spotify_playlist"].includes(queueItem.type) &&
+		queueItem.status === "download finished"
+);
+const isUpdating = ref(false);
+
+/**
+ * Queues the item again. The server fetches its current tracks, and skips the
+ * ones that are already on disk: what's left is what failed or is new.
+ */
+async function updateItem() {
+	isUpdating.value = true;
+	await postToServer("retryDownload", { uuid: queueItem.uuid });
+	isUpdating.value = false;
+}
+
 const isDeterminateStatus = computed(() =>
 	possibleStates.includes(queueItem.status)
 );
@@ -193,6 +216,17 @@ function onResultIconClick() {
 				</span>
 				<span class="download-slim-separator"> - </span>
 				<span>{{ queueItem.artist }}</span>
+				<span
+					v-if="queueItem.status === 'download finished' && queueItem.skipped"
+					class="queue-summary"
+				>
+					{{
+						t("queue.updateSummary", {
+							added: queueItem.downloaded - queueItem.skipped,
+							skipped: queueItem.skipped,
+						})
+					}}
+				</span>
 			</div>
 
 			<div class="download-info-status" style="text-align: center">
@@ -210,6 +244,19 @@ function onResultIconClick() {
 					{{ queueItem.failed }}
 					<i class="material-icons">error_outline</i>
 				</span>
+
+				<button
+					v-if="isUpdatable || finishedWithFails"
+					type="button"
+					class="queue-update"
+					:disabled="isUpdating"
+					:title="
+						t(finishedWithFails ? 'queue.updateFailedHint' : 'queue.updateHint')
+					"
+					@click="updateItem"
+				>
+					{{ t(isUpdating ? "queue.updating" : "queue.update") }}
+				</button>
 			</div>
 		</div>
 
@@ -291,27 +338,47 @@ function onResultIconClick() {
 	text-overflow: ellipsis;
 }
 
-#download_list.slim > .download-object .download-info {
+#download_list.slim .download-object .download-info {
 	display: block;
 }
-#download_list.slim > .download-object .download-info .coverart {
+#download_list.slim .download-object .download-info .coverart {
 	display: none;
 }
-#download_list.slim > .download-object .download-info .download-line {
+#download_list.slim .download-object .download-info .download-line {
 	display: inline-block;
 }
-#download_list.slim > .download-object .download-info .download-slim-separator {
+#download_list.slim .download-object .download-info .download-slim-separator {
 	display: inline-block;
 }
-#download_list.slim > .download-object .download-info-data {
+#download_list.slim .download-object .download-info-data {
 	width: calc(80% - 16px);
 	display: inline-block;
 	padding-left: 0;
 }
-#download_list.slim > .download-object .download-info-status {
+#download_list.slim .download-object .download-info-status {
 	width: 20%;
 	display: block;
 	float: right;
+}
+
+.queue-summary {
+	display: block;
+	font-size: 0.8125rem;
+	opacity: 0.8;
+}
+.queue-update:disabled {
+	opacity: 0.6;
+}
+.queue-update {
+	margin-top: 4px;
+	padding: 4px 10px;
+	border: 1px solid currentColor;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--foreground);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 600;
 }
 
 .progress {

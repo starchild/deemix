@@ -6,6 +6,7 @@ import TheContextMenu from "@/components/globals/TheContextMenu.vue";
 import TheQualityModal from "@/components/globals/TheQualityModal.vue";
 import TheTrackPreview from "@/components/globals/TheTrackPreview.vue";
 import TheContent from "@/components/TheContent.vue";
+import QualityPicker from "@/components/QualityPicker.vue";
 import TheSearchBar from "@/components/TheSearchBar.vue";
 import TheSidebar from "@/components/TheSidebar.vue";
 import { pinia } from "@/stores";
@@ -56,6 +57,7 @@ onMounted(() => {
 						</svg>
 					</button>
 					<TheSearchBar />
+					<QualityPicker />
 				</div>
 				<DeezerWarning />
 				<TheContent />
@@ -86,21 +88,26 @@ onMounted(() => {
 
 .content-container {
 	width: 100%;
+	height: 100vh;
+	height: 100dvh;
 	display: flex;
 	flex-direction: column;
 	overflow-x: hidden;
+	background: var(--main-background);
 }
 
-/* Mobile header with hamburger + search bar */
+/* Hamburger (mobile only), search bar and quality picker */
 .mobile-header {
 	display: flex;
+	flex-wrap: wrap;
+	flex: none;
 	align-items: center;
 	gap: 8px;
 	padding: 10px;
 }
 
 .mobile-header #search {
-	flex: 1;
+	flex: 1 1 13rem;
 	margin: 0;
 }
 
@@ -124,6 +131,14 @@ onMounted(() => {
 
 /* Mobile: show hamburger, add bottom padding */
 @media (max-width: 767px) {
+	.mobile-header .quality-picker {
+		width: 100%;
+	}
+
+	.mobile-header .quality-picker__option {
+		flex: 1;
+	}
+
 	.hamburger-btn {
 		display: flex;
 		align-items: center;
@@ -143,6 +158,10 @@ onMounted(() => {
 
 	.mobile-header #search {
 		margin: 10px 10px 20px 10px;
+	}
+
+	.mobile-header .quality-picker {
+		margin: 0 10px 10px 0;
 	}
 }
 </style>

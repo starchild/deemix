@@ -1,4 +1,5 @@
-import { ref, watch } from "vue";
+import { useLayout } from "@/use/layout";
+import { computed, ref, watch } from "vue";
 
 const THEMES = {
 	dark: "dark",
@@ -11,6 +12,15 @@ const initialTheme =
 	document.documentElement.dataset.theme ||
 	THEMES.dark;
 const currentTheme = ref(initialTheme);
+
+const { isOriginalLayout } = useLayout();
+
+// Purple only exists in the original layout
+const availableThemes = computed(() =>
+	Object.values(THEMES).filter(
+		(theme) => isOriginalLayout.value || theme !== THEMES.purple
+	)
+);
 
 watch(currentTheme, (newTheme, oldTheme) => {
 	// No operation needed
@@ -45,7 +55,15 @@ function animateAllElements() {
 	);
 }
 
+watch(
+	availableThemes,
+	(themes) => {
+		if (!themes.includes(currentTheme.value)) currentTheme.value = THEMES.dark;
+	},
+	{ immediate: true }
+);
+
 export const useTheme = () => ({
-	THEMES,
+	availableThemes,
 	currentTheme,
 });

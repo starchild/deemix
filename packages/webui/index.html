@@ -44,6 +44,10 @@
 					localStorage.getItem("deemix-selectedTheme")
 				);
 			}
+			document.documentElement.setAttribute(
+				"data-layout",
+				localStorage.getItem("deemix-selectedLayout") || "full"
+			);
 		</script>
 	</head>
 

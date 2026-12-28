@@ -50,7 +50,7 @@ function checkSectionResults(section) {
 </script>
 
 <template>
-	<section>
+	<section class="results-all">
 		<ResultsError v-if="viewInfo.ERROR" :error="viewInfo.ERROR"></ResultsError>
 		<div v-else-if="!thereAreResults">
 			<h1 class="text-center">{{ t("search.noResults") }}</h1>
@@ -60,6 +60,7 @@ function checkSectionResults(section) {
 			<section
 				v-for="section in viewInfo.ORDER"
 				:key="section"
+				:data-section="section"
 				class="border-grayscale-500 float-none border-t py-5 first:border-t-0"
 			>
 				<template v-if="checkSectionResults(section)">

@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import QualityBadge from "@/components/globals/QualityBadge.vue";
 import PreviewControls from "@/components/globals/PreviewControls.vue";
 import { getChartsData, getChartTracks } from "@/data/charts";
+import { useTrackQualities } from "@/use/track-qualities";
 import { sendAddToQueue } from "@/utils/downloads";
 import { emitter } from "@/utils/emitter";
 import { convertDuration } from "@/utils/utils";
@@ -13,6 +15,7 @@ const country = ref("");
 const id = ref(0);
 const countries = ref([]);
 const chart = ref([]);
+const qualities = useTrackQualities(() => chart.value.map((track) => track.id));
 
 function playPausePreview(e) {
 	emitter.emit("trackPreview:playPausePreview", e);
@@ -152,6 +155,7 @@ watch(id, (newId) => {
 									? " " + track.title_version
 									: "")
 							}}
+							<QualityBadge :quality="qualities[track.id]" />
 						</td>
 						<router-link
 							v-slot="{ navigate }"

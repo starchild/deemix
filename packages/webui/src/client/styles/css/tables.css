@@ -50,7 +50,48 @@
 	vertical-align: middle;
 }
 
+.table tbody tr.table__row--selected {
+	background: var(--table-highlight);
+}
+
+/* === Selected tracks === */
+.selection-bar {
+	position: sticky;
+	bottom: 0;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.75rem 1rem;
+	border-top: 1px solid var(--table-highlight);
+	background: var(--secondary-background);
+}
+.selection-bar strong {
+	flex: 1;
+}
+
 /* === Tracks Table === */
+.table--tracks th:first-child {
+	padding-left: 20px;
+	text-align: left;
+}
+/* The album is the first to go when there's little room */
+@container content (max-width: 540px) {
+	.table--tracks th:nth-child(4),
+	.table--tracks td:nth-child(5) {
+		display: none;
+	}
+	.table--tracks td,
+	.table--tracks td:first-child,
+	.table--tracks td:last-child {
+		padding-right: 6px;
+		padding-left: 6px;
+	}
+	.table--tracks th:first-child {
+		padding-left: 6px;
+	}
+}
+
 .table--tracks {
 	border-collapse: collapse;
 }
@@ -101,6 +142,11 @@
 .table .table__icon--big {
 	width: 48px;
 	text-align: center;
+}
+.table .table__icon--big img {
+	width: 48px;
+	height: 48px;
+	max-width: none;
 }
 .table .table__cell--x-small {
 	width: 0.32%;

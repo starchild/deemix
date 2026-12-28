@@ -14,6 +14,10 @@ interface AppInfoState {
 	showSearchButton: boolean;
 	isMobileSidebarOpen: boolean;
 	isMobileDownloadsOpen: boolean;
+	/** "Preferred Bitrate" from the settings */
+	preferredQuality: number | null;
+	/** Picked next to the search bar, wins over the setting until restart */
+	qualityOverride: number | null;
 }
 
 export const useAppInfoStore = defineStore("appInfo", {
@@ -26,6 +30,8 @@ export const useAppInfoStore = defineStore("appInfo", {
 		showSearchButton: localStorage.getItem("showSearchButton") === "true",
 		isMobileSidebarOpen: false,
 		isMobileDownloadsOpen: false,
+		preferredQuality: null,
+		qualityOverride: null,
 	}),
 	actions: {
 		setAppInfo(payload: AppInfoState) {
@@ -65,6 +71,13 @@ export const useAppInfoStore = defineStore("appInfo", {
 		setShowSearchButton(showSearchButton: AppInfoState["showSearchButton"]) {
 			this.showSearchButton = showSearchButton;
 			localStorage.setItem("showSearchButton", showSearchButton.toString());
+		},
+		setPreferredQuality(quality: number) {
+			if (this.preferredQuality !== quality) this.qualityOverride = null;
+			this.preferredQuality = quality;
+		},
+		setQualityOverride(quality: number) {
+			this.qualityOverride = quality;
 		},
 		toggleMobileSidebar() {
 			this.isMobileSidebarOpen = !this.isMobileSidebarOpen;

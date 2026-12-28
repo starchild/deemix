@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import QueueItem from "@/components/downloads/QueueItem.vue";
+import DownloadDock from "@/components/downloads/DownloadDock.vue";
+import QueueList from "@/components/downloads/QueueList.vue";
 import { pinia } from "@/stores";
 import { useAppInfoStore } from "@/stores/appInfo";
 import { useErrorStore } from "@/stores/errors";
 import { useLoginStore } from "@/stores/login";
+import { useLayout } from "@/use/layout";
 import { fetchData, postToServer } from "@/utils/api-utils";
+import { groupQueue } from "@/utils/queue-groups";
 import { socket } from "@/utils/socket";
 import { toast } from "@/utils/toasts";
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from "vue";
@@ -22,8 +25,7 @@ const appInfoStore = useAppInfoStore(pinia);
 const errorStore = useErrorStore(pinia);
 
 const container = useTemplateRef("container");
-const toggler = ref<HTMLElement | null>(null);
-const list = ref<HTMLElement | null>(null);
+const { currentLayout, isOriginalLayout } = useLayout();
 
 const cachedTabWidth = ref(
 	parseInt(localStorage.getItem("downloadTabWidth")) || 300
@@ -31,7 +33,10 @@ const cachedTabWidth = ref(
 const queue = ref([]);
 const queueList = ref<any>({});
 const queueComplete = ref([]);
-const isExpanded = ref(localStorage.getItem("downloadTabOpen") === "true");
+const storedTabOpen = localStorage.getItem("downloadTabOpen");
+const isExpanded = ref(
+	storedTabOpen === null ? !isOriginalLayout.value : storedTabOpen === "true"
+);
 
 const clientMode = computed(() => loginStore.clientMode);
 const isSlim = computed(() => appInfoStore.hasSlimDownloads);
@@ -42,6 +47,14 @@ const isMobileDownloadsOpen = computed(
 
 const queueCount = computed(
 	() => queue.value.length + queueComplete.value.length
+);
+
+const queueGroups = computed(() =>
+	groupQueue<any>(Object.values(queueList.value))
+);
+
+const tabStyle = computed(() =>
+	isExpanded.value ? { width: `${cachedTabWidth.value}px` } : {}
 );
 
 function toggleMobileDownloads() {
@@ -71,15 +84,8 @@ function onRetryDownload(uuid: string) {
 	postToServer("retryDownload", { uuid });
 }
 
-function setTabWidth(newWidth?: number) {
-	if (newWidth === undefined) {
-		container.value.style.width = "";
-		list.value.style.width = "";
-	} else {
-		container.value.style.width = newWidth + "px";
-		list.value.style.width = newWidth + "px";
-	}
-}
+// How the server saves items that are done
+const FINISHED_STATUSES = ["completed", "withErrors", "failed"];
 
 function initQueue(data) {
 	const {
@@ -91,9 +97,7 @@ function initQueue(data) {
 	} = data;
 
 	const initQueueComplete = Object.values(initQueueList)
-		.filter((el: any) =>
-			["completed", "withErrors", "failed"].includes(el.status)
-		)
+		.filter((el: any) => FINISHED_STATUSES.includes(el.status))
 		.map((el: any) => el.uuid);
 
 	if (initQueueComplete && initQueueComplete.length) {
@@ -114,6 +118,8 @@ function initQueue(data) {
 		addToQueue(initQueueList[item]);
 	});
 
+	if (Object.keys(queueList.value).length > 0) openDownloadTab();
+
 	if (restored) {
 		toast(t("toasts.queueRestored"), "done", true, "restoring_queue");
 		socket.emit("queueRestored");
@@ -127,6 +133,7 @@ function addToQueue(queueItem, current = false) {
 				item.silent = true;
 				addToQueue(item);
 			});
+			openDownloadTab();
 			toast(
 				t("toasts.addedMoreToQueue", { n: queueItem.length }),
 				"playlist_add_check"
@@ -134,12 +141,15 @@ function addToQueue(queueItem, current = false) {
 			return;
 		} else {
 			queueItem = queueItem[0];
+			// Nothing could be added
+			if (!queueItem) return;
 		}
 	}
 
 	// Add implicit values back
 	queueItem.downloaded = queueItem.downloaded || 0;
 	queueItem.failed = queueItem.failed || 0;
+	queueItem.skipped = queueItem.skipped || 0;
 	queueItem.progress = queueItem.progress || 0;
 	queueItem.conversion = queueItem.conversion || 0;
 	queueItem.errors = queueItem.errors || [];
@@ -149,7 +159,9 @@ function addToQueue(queueItem, current = false) {
 	queueList.value[queueItem.uuid] = queueItem;
 
 	// * Used when opening the app in another tab
+	// The counts don't always add up to the size, so the status goes first
 	const itemIsAlreadyDownloaded =
+		FINISHED_STATUSES.includes(queueItem.status) ||
 		queueItem.downloaded + queueItem.failed == queueItem.size;
 
 	if (itemIsAlreadyDownloaded) {
@@ -164,6 +176,11 @@ function addToQueue(queueItem, current = false) {
 			queueComplete.value.push(queueItem.uuid);
 		}
 	} else {
+		// Finished items come back when they are retried or updated
+		queueComplete.value = queueComplete.value.filter(
+			(uuid) => uuid !== queueItem.uuid
+		);
+
 		const itemIsNotInQueue = !queue.value.includes(queueItem.uuid);
 
 		if (itemIsNotInQueue) {
@@ -180,6 +197,7 @@ function addToQueue(queueItem, current = false) {
 	}
 
 	if (!queueItem.silent) {
+		openDownloadTab();
 		toast(
 			t("toasts.addedToQueue", { item: queueItem.title }),
 			"playlist_add_check"
@@ -206,6 +224,7 @@ function updateQueue(update) {
 	if (uuid && queue.value.includes(uuid)) {
 		if (downloaded || alreadyDownloaded) {
 			queueList.value[uuid].downloaded++;
+			if (alreadyDownloaded) queueList.value[uuid].skipped++;
 		}
 
 		if (failed) {
@@ -236,7 +255,7 @@ function removeFromQueue({ uuid }: { uuid: string }) {
 	const index = queue.value.indexOf(uuid);
 
 	if (index > -1) {
-		delete queue.value[index];
+		queue.value.splice(index, 1);
 		delete queueList.value[uuid];
 	}
 }
@@ -268,17 +287,25 @@ function removedFinishedDownloads() {
 	queueComplete.value = [];
 }
 
+/**
+ * Shows that something was added. Isn't remembered, unlike toggling the tab.
+ */
+function openDownloadTab() {
+	if (isExpanded.value) return;
+
+	if (container.value) {
+		container.value.style.transition = "all 250ms ease-in-out";
+	}
+	isExpanded.value = true;
+}
+
 function toggleDownloadTab() {
-	setTabWidth();
+	if (!container.value) return;
 
 	container.value.style.transition = "all 250ms ease-in-out";
 
 	// Toggle returns a Boolean based on the action it performed
 	isExpanded.value = !isExpanded.value;
-
-	if (isExpanded.value) {
-		setTabWidth(cachedTabWidth.value);
-	}
 
 	localStorage.setItem("downloadTabOpen", isExpanded.value.toString());
 }
@@ -305,7 +332,6 @@ function handleDrag(event) {
 	}
 
 	cachedTabWidth.value = newWidth;
-	setTabWidth(newWidth);
 }
 
 function startDrag() {
@@ -368,15 +394,6 @@ onMounted(() => {
 			initQueue(res);
 		})
 		.catch(console.error);
-
-	// Check if download tab has slim entries
-	if (localStorage.getItem("slimDownloads") === "true") {
-		list.value.classList.add("slim");
-	}
-
-	if (isExpanded.value) {
-		setTabWidth(cachedTabWidth.value);
-	}
 
 	document.addEventListener("mouseup", () => {
 		document.removeEventListener("mousemove", handleDrag);
@@ -461,27 +478,38 @@ onUnmounted(() => {
 
 		<!-- Mobile queue list -->
 		<div class="h-[calc(60vh-80px)] overflow-y-auto px-4">
-			<QueueItem
-				v-for="item in queueList"
-				:key="item.uuid"
-				:queue-item="item"
+			<QueueList
+				:groups="queueGroups"
 				:show-tags="showTags"
 				@show-errors="showErrorsTab"
 				@remove-item="onRemoveItem"
 				@retry-download="onRetryDownload"
 			/>
-			<p v-if="queueCount === 0" class="py-8 text-center text-gray-500">
-				No downloads in queue
-			</p>
 		</div>
 	</section>
 
-	<!-- Desktop sidebar (unchanged) -->
+	<!-- Desktop dock -->
+	<DownloadDock
+		v-if="currentLayout === 'covers'"
+		:groups="queueGroups"
+		:show-tags="showTags"
+		:client-mode="clientMode"
+		@show-errors="showErrorsTab"
+		@remove-item="onRemoveItem"
+		@retry-download="onRetryDownload"
+		@open-folder="openDownloadsFolder"
+		@clean-queue="cleanQueue"
+		@cancel-queue="cancelQueue"
+	/>
+
+	<!-- Desktop sidebar -->
 	<section
+		v-else
 		id="download_tab_container"
 		ref="container"
-		class="bg-panels-bg text-foreground hidden h-screen md:block"
+		class="bg-panels-bg text-foreground relative hidden h-screen flex-none flex-col md:flex"
 		:class="{ 'tab-hidden': !isExpanded, 'w-8': !isExpanded }"
+		:style="tabStyle"
 		:data-label="t('downloads')"
 		aria-label="downloads"
 		@transitionend="container.style.transition = ''"
@@ -489,64 +517,60 @@ onUnmounted(() => {
 		<!-- Drag handler -->
 		<div
 			v-show="isExpanded"
-			class="bg-grayscale-200 absolute h-full w-4"
+			class="download-drag-handle bg-grayscale-200 absolute left-0 top-0 h-full w-4"
 			style="cursor: ew-resize"
 			@mousedown.prevent="startDrag"
 		></div>
 
-		<!-- Bar toggler -->
-		<i
-			id="toggle_download_tab"
-			ref="toggler"
-			class="material-icons m-1 cursor-pointer text-2xl"
-			:class="{ 'ml-1': !isExpanded, 'ml-5': isExpanded }"
-			:title="t('globals.toggle_download_tab_hint')"
-			@click.prevent="toggleDownloadTab"
-		></i>
+		<div class="download-header flex items-center">
+			<!-- Bar toggler -->
+			<i
+				id="toggle_download_tab"
+				class="material-icons m-1 cursor-pointer text-2xl"
+				:class="{ 'ml-1': !isExpanded, 'ml-5': isExpanded }"
+				:title="t('globals.toggle_download_tab_hint')"
+				@click.prevent="toggleDownloadTab"
+			></i>
 
-		<!-- Queue buttons -->
-		<div
-			class="absolute right-0 top-0 transition-all duration-200 ease-in-out"
-			:class="{
-				'invisible opacity-0': !isExpanded,
-				'visible opacity-100': isExpanded,
-			}"
-		>
-			<i
-				v-if="clientMode"
-				class="material-icons m-1 cursor-pointer text-2xl"
-				:title="t('globals.open_downloads_folder')"
-				@click="openDownloadsFolder"
-			>
-				folder_open
-			</i>
-			<i
-				class="material-icons m-1 cursor-pointer text-2xl"
-				:title="t('globals.clean_queue_hint')"
-				@click="cleanQueue"
-			>
-				clear_all
-			</i>
-			<i
-				class="material-icons m-1 cursor-pointer text-2xl"
-				:title="t('globals.cancel_queue_hint')"
-				@click="cancelQueue"
-			>
-				delete_sweep
-			</i>
+			<h2 v-if="isExpanded && !isOriginalLayout" class="download-title">
+				{{ t("downloads") }}
+			</h2>
+
+			<!-- Queue buttons -->
+			<div v-show="isExpanded" class="ml-auto whitespace-nowrap">
+				<i
+					v-if="clientMode"
+					class="material-icons m-1 cursor-pointer text-2xl"
+					:title="t('globals.open_downloads_folder')"
+					@click="openDownloadsFolder"
+				>
+					folder_open
+				</i>
+				<i
+					class="material-icons m-1 cursor-pointer text-2xl"
+					:title="t('globals.clean_queue_hint')"
+					@click="cleanQueue"
+				>
+					clear_all
+				</i>
+				<i
+					class="material-icons m-1 cursor-pointer text-2xl"
+					:title="t('globals.cancel_queue_hint')"
+					@click="cancelQueue"
+				>
+					delete_sweep
+				</i>
+			</div>
 		</div>
 
 		<div
 			v-show="isExpanded"
 			id="download_list"
-			ref="list"
 			class="w-full pr-2"
 			:class="{ slim: isSlim }"
 		>
-			<QueueItem
-				v-for="item in queueList"
-				:key="item.uuid"
-				:queue-item="item"
+			<QueueList
+				:groups="queueGroups"
 				:show-tags="showTags"
 				@show-errors="showErrorsTab"
 				@remove-item="onRemoveItem"
@@ -581,20 +605,9 @@ onUnmounted(() => {
 }
 
 #download_list {
-	height: calc(100% - 32px);
+	flex: 1;
+	min-height: 0;
 	padding-left: 28px;
 	overflow-y: scroll;
-}
-#download_list::-webkit-scrollbar {
-	width: 10px;
-}
-#download_list::-webkit-scrollbar-track {
-	background: var(--panels-background);
-}
-#download_list::-webkit-scrollbar-thumb {
-	background: var(--panels-scroll);
-	border-radius: 4px;
-	width: 6px;
-	padding: 0px 2px;
 }
 </style>

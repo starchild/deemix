@@ -1,0 +1,640 @@
+/**
+ * Alternative layouts, picked with <LayoutPicker />.
+ * The original layout isn't affected by anything in here.
+ *
+ * Colours apply at any size. Structure only changes from 768px up: smaller
+ * screens keep the drawer and the bottom sheet of the original layout.
+ */
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+
+.app-sidebar__wordmark,
+.settings-nav {
+	display: none;
+}
+
+/* ===== Colours, the same for all three ===== */
+
+html:not([data-layout="original"]) {
+	--primary-color: hsl(25, 100%, 55%);
+	--primary-text: hsl(27, 73%, 6%);
+	--accent-text: hsl(26, 100%, 65%);
+	--dock-background: var(--panels-background);
+	--dock-text: var(--foreground);
+	--dock-accent: var(--primary-color);
+}
+html:not([data-layout="original"])[data-theme="dark"] {
+	--main-background: hsl(200, 7%, 9%);
+	--panels-background: hsl(195, 6%, 13%);
+	--secondary-background: hsl(192, 6%, 17%);
+	--foreground: hsl(90, 12%, 93%);
+	--table-bg: var(--main-background);
+	--table-zebra: var(--main-background);
+	--table-highlight: hsl(190, 5%, 22%);
+}
+html:not([data-layout="original"])[data-theme="light"] {
+	--accent-text: hsl(24, 100%, 32%);
+	--main-background: hsl(120, 8%, 95%);
+	--panels-background: hsl(135, 8%, 90%);
+	--secondary-background: hsl(0, 0%, 100%);
+	--foreground: hsl(165, 8%, 9%);
+	--table-bg: var(--main-background);
+	--table-zebra: var(--main-background);
+	--table-highlight: hsl(146, 6%, 82%);
+}
+
+/* ===== Shared by all three ===== */
+
+html:not([data-layout="original"]) {
+	& a:not(.app-sidebar *, .btn) {
+		color: var(--accent-text);
+	}
+
+	& #search #searchbar {
+		font-family: inherit;
+	}
+
+	/* The accent on its own is too weak for text on some backgrounds */
+	& .text-primary,
+	& .hover\:text-primary:hover,
+	& .group:hover .group-hover\:text-primary,
+	& .primary-text:hover {
+		color: var(--accent-text);
+	}
+
+	& .btn {
+		height: auto;
+		min-height: 2.5rem;
+		padding: 0 1rem;
+		border-radius: 4px;
+		text-transform: none;
+	}
+	& .btn-primary {
+		color: var(--primary-text);
+	}
+	& .btn-primary:hover {
+		background-color: var(--primary-color);
+		filter: brightness(1.1);
+	}
+	& .btn-primary .material-icons,
+	& .download_overlay:hover .material-icons,
+	& .top-result .bg-primary {
+		color: var(--primary-text);
+	}
+	& .btn-flat {
+		border-color: var(--table-highlight);
+		color: var(--foreground);
+	}
+
+	& .section-tabs {
+		gap: 0.25rem;
+		margin: 0 0 1.25rem;
+	}
+	& .section-tabs__tab {
+		flex: none;
+		padding: 0.625rem 1rem;
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
+		color: var(--foreground);
+		font-size: 1rem;
+		font-weight: 600;
+	}
+	& .section-tabs__tab:hover {
+		background: var(--secondary-background);
+	}
+
+	& .image-header header {
+		border-radius: 4px;
+	}
+	& .queue-group__title {
+		border-bottom: 1px solid var(--table-highlight);
+		margin-bottom: 0.75rem;
+	}
+	& .results-all > section {
+		border-top: 0;
+	}
+
+	& .settings-group {
+		border-color: var(--table-highlight);
+	}
+	& .settings-group__header {
+		padding: 1.125rem 0;
+		font-size: 1.25rem;
+	}
+
+	& .download-title {
+		font-size: 1.25rem;
+		font-weight: 600;
+		text-transform: capitalize;
+	}
+	& .download-drag-handle {
+		width: 5px;
+		background: transparent;
+	}
+	& .download-drag-handle:hover {
+		background: var(--primary-color);
+	}
+	& #download_list {
+		padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+	}
+	& .download-object .download-info .coverart {
+		flex-basis: 56px;
+		width: 56px;
+		height: 56px;
+	}
+	& .download-object .download-info .download-line {
+		font-weight: 600;
+	}
+}
+
+@media (min-width: 768px) {
+	html:not([data-layout="original"]) {
+		& .app-container {
+			height: 100vh;
+			height: 100dvh;
+			min-height: 0;
+		}
+		& .content-container {
+			min-width: 0;
+			height: auto;
+			min-height: 0;
+		}
+		& #container {
+			width: 100%;
+			max-width: none;
+			padding: 0 1.5rem 1.5rem;
+		}
+		& #download_tab_container {
+			height: 100%;
+		}
+		& h1.text-5xl {
+			margin-bottom: 1.25rem;
+			font-size: 2.25rem;
+			line-height: 1.1;
+		}
+		& .release-grid {
+			grid-template-columns: repeat(auto-fill, minmax(9.75rem, 1fr));
+		}
+
+		/* The back button normally hangs in the margin, which is gone here */
+		& #container > .sticky {
+			width: 3rem;
+			height: 3rem;
+			margin: 0 0 0.75rem;
+		}
+		& #container > .-mt-16 {
+			margin-top: 0;
+		}
+		& .image-header header {
+			padding-top: 7rem;
+		}
+		& .table th,
+		& .table .table__cell--medium {
+			text-align: left;
+		}
+		& .download-header {
+			padding: 0.75rem 0.5rem 0.25rem 0;
+		}
+		& .tab-hidden .download-header {
+			padding-right: 0;
+		}
+	}
+
+	/* Menu along the top */
+	html:is([data-layout="full"], [data-layout="covers"]) {
+		& .app-container {
+			display: grid;
+		}
+		& .app-sidebar {
+			z-index: 20;
+			flex-direction: row;
+			align-items: center;
+			width: auto;
+			min-width: 0;
+			height: 3.75rem;
+			padding: 0 1.5rem;
+			gap: 1.25rem;
+		}
+		& .app-sidebar__logo {
+			width: auto;
+			align-items: center;
+			color: var(--foreground);
+			text-decoration: none;
+		}
+		& .app-sidebar__logo img {
+			display: none;
+		}
+		& .app-sidebar__wordmark {
+			display: block;
+			font-size: 1.5rem;
+			font-weight: 700;
+		}
+		& .app-sidebar__nav {
+			flex-direction: row;
+			align-self: stretch;
+			gap: 0.25rem;
+			min-width: 0;
+		}
+		& .app-sidebar__link {
+			width: auto;
+			height: 100%;
+			padding: 0 0.625rem;
+			background: transparent;
+			font-weight: 600;
+		}
+		& .app-sidebar__link > span:not(.bg-red-600) {
+			margin: 0;
+		}
+		& .app-sidebar__link .bg-red-600 {
+			top: 0.75rem;
+			right: 0;
+			left: auto;
+			width: 0.5rem;
+			height: 0.5rem;
+		}
+		& .app-sidebar__link--active {
+			box-shadow: inset 0 -3px 0 var(--primary-color);
+		}
+		& .app-sidebar:not(.slim-sidebar) .side_icon {
+			display: none;
+		}
+		& .layout-picker,
+		& .theme-picker {
+			flex-flow: row nowrap;
+			padding: 0;
+		}
+		& .theme-picker > div {
+			width: 1.125rem;
+			height: 1.125rem;
+			outline: 1px solid var(--foreground);
+		}
+	}
+
+	/* ===== A: Full width ===== */
+
+	html[data-layout="full"] {
+		& .app-container {
+			grid-template-rows: auto minmax(0, 1fr);
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		& .app-sidebar {
+			grid-column: 1 / -1;
+			border-bottom: 1px solid var(--table-highlight);
+			background: var(--main-background);
+		}
+		& .mobile-header {
+			padding: 1rem 1.5rem;
+			gap: 1.5rem;
+		}
+		& .mobile-header #search {
+			margin: 0;
+			padding: 0;
+			border: 0;
+			border-bottom: 2px solid var(--foreground);
+			border-radius: 0;
+			background: transparent;
+		}
+		& .mobile-header #search:focus-within {
+			border-color: var(--primary-color);
+		}
+		& #search #searchbar {
+			height: 3.25rem;
+			padding-left: 0;
+			background: transparent;
+			font-family: "Barlow Condensed", "Open Sans", sans-serif;
+			font-size: 2rem;
+			font-weight: 600;
+		}
+		& #search .search__icon {
+			display: none;
+		}
+		& .mobile-header .quality-picker {
+			margin: 0;
+		}
+	}
+
+	/* ===== B: Cover-led ===== */
+
+	html[data-layout="covers"] {
+		& .app-container {
+			grid-template-rows: auto minmax(0, 1fr) auto;
+			grid-template-columns: minmax(0, 1fr);
+		}
+		& .app-sidebar {
+			background: var(--main-background);
+		}
+		& .mobile-header {
+			padding: 0.5rem 1.5rem 1.25rem;
+			gap: 1.5rem;
+		}
+		& .mobile-header #search {
+			margin: 0;
+			border: 1px solid var(--table-highlight);
+			border-radius: 1.5rem;
+			background: var(--panels-background);
+		}
+		& #search #searchbar {
+			background: transparent;
+			font-family: inherit;
+			font-size: 1.0625rem;
+			font-weight: 400;
+		}
+		& #search .search__icon i {
+			font-size: 1.5rem;
+			line-height: 2rem;
+		}
+		& .mobile-header .quality-picker {
+			margin: 0;
+		}
+		& .quality-picker__option,
+		& .section-tabs__tab,
+		& .btn {
+			border-radius: 1.5rem;
+		}
+
+		& .release-grid {
+			grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+			gap: 1.375rem;
+		}
+		& .release {
+			width: 100%;
+			height: auto;
+		}
+		& .cover-container {
+			width: 100%;
+			height: auto;
+		}
+		& .cover-container .coverart {
+			aspect-ratio: 1;
+			object-fit: cover;
+		}
+		/* Downloading takes one click, without having to find the button first */
+		& .cover-container .download_overlay {
+			top: auto;
+			right: 0.625rem;
+			bottom: 0.625rem;
+			left: auto;
+			width: 2.75rem;
+			height: 2.75rem;
+			transform: none;
+			background: var(--primary-color);
+			opacity: 1;
+		}
+		& .cover-container .download_overlay .material-icons {
+			color: var(--primary-text);
+		}
+		& .primary-text {
+			font-weight: 700;
+		}
+		& .top-result .cover-container {
+			width: 18rem;
+			max-width: 100%;
+		}
+	}
+}
+
+@media (min-width: 1200px) {
+	html[data-layout="covers"] .results-all {
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		column-gap: 2.25rem;
+
+		& > section {
+			grid-column: 1 / -1;
+		}
+		& > [data-section="TOP_RESULT"] {
+			grid-column: 1;
+			order: -2;
+		}
+		& > [data-section="TRACK"] {
+			grid-column: 2;
+			order: -1;
+		}
+		& .top-result p {
+			font-size: 1.5rem;
+			font-weight: 700;
+		}
+		& .top-result .secondary-text {
+			font-size: 1rem;
+			font-weight: 400;
+		}
+	}
+}
+
+/* The top result takes one row, instead of most of the screen */
+@media (min-width: 768px) {
+	html:is([data-layout="full"], [data-layout="classic"]) {
+		& [data-section="TOP_RESULT"] h2 {
+			margin-bottom: 1rem;
+			font-size: 1.875rem;
+			text-align: left;
+		}
+		& .top-result {
+			display: grid;
+			grid-template-rows: 1fr auto auto 1fr;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			justify-items: start;
+			column-gap: 1.25rem;
+		}
+		& .top-result > [role="link"] {
+			display: contents;
+		}
+		& .top-result .cover-container {
+			grid-row: 1 / -1;
+			width: 7.5rem;
+			height: 7.5rem;
+			margin: 0;
+		}
+		& .top-result p {
+			align-self: end;
+			margin: 0;
+			font-weight: 600;
+			text-align: left;
+		}
+		& .top-result .secondary-text {
+			margin: 0.25rem 0 0.5rem;
+			font-weight: 400;
+		}
+		& .top-result > span {
+			align-self: start;
+		}
+	}
+}
+
+/* ===== C: Refined classic ===== */
+
+@media (min-width: 768px) {
+	html[data-layout="classic"] {
+		& .app-sidebar {
+			height: 100%;
+			padding: 0.75rem;
+		}
+		& .app-sidebar:not(.slim-sidebar) {
+			width: 12rem;
+			min-width: 12rem;
+		}
+		& .app-sidebar__logo {
+			padding: 0.25rem 0.75rem 1rem;
+			align-items: center;
+			justify-content: flex-start;
+			gap: 0.625rem;
+			color: var(--foreground);
+			text-decoration: none;
+		}
+		& .app-sidebar__logo img {
+			width: 2rem;
+			margin: 0;
+		}
+		& .app-sidebar:not(.slim-sidebar) .app-sidebar__wordmark {
+			display: block;
+			font-size: 1.25rem;
+			font-weight: 700;
+		}
+		& .app-sidebar__link {
+			height: 2.75rem;
+			padding: 0 0.5rem;
+			margin-bottom: 2px;
+			border-radius: 6px;
+			font-size: 0.9375rem;
+		}
+		& .app-sidebar__link--active {
+			background: var(--secondary-background);
+			font-weight: 600;
+		}
+		& .app-sidebar__link .side_icon {
+			padding: 0.25rem;
+			font-size: 1.375rem;
+		}
+		& .app-sidebar__link > span:not(.bg-red-600) {
+			margin-left: 0.5rem;
+		}
+
+		& .mobile-header {
+			padding: 1rem 1.5rem;
+			gap: 0.75rem;
+		}
+		& .mobile-header #search {
+			margin: 0;
+			border: 1px solid var(--table-highlight);
+			border-radius: 6px;
+		}
+		& #search #searchbar {
+			height: 2.5rem;
+			font-size: 1rem;
+			font-weight: 400;
+		}
+		& #search .search__icon i {
+			font-size: 1.375rem;
+			line-height: 2rem;
+		}
+		& .mobile-header .quality-picker {
+			margin: 0;
+		}
+
+		& .section-tabs {
+			gap: 0.5rem;
+			border-bottom: 1px solid var(--table-highlight);
+		}
+		& .section-tabs__tab {
+			border-radius: 0;
+			font-size: 0.9375rem;
+		}
+
+		& .table {
+			font-size: 0.875rem;
+		}
+		& .table td {
+			padding-top: 4px;
+			padding-bottom: 4px;
+		}
+		& .table--tracks td img {
+			width: 36px;
+			height: 36px;
+		}
+	}
+}
+
+/* The layouts are still in the settings when they don't fit in the menu */
+@media (min-width: 768px) and (max-width: 999px) {
+	html:is([data-layout="full"], [data-layout="covers"])
+		.app-sidebar
+		> .layout-picker {
+		display: none;
+	}
+	html:is([data-layout="full"], [data-layout="covers"]) .app-sidebar {
+		gap: 0.75rem;
+		padding: 0 1rem;
+	}
+}
+html[data-layout="classic"] .app-sidebar > .layout-picker {
+	gap: 0;
+	padding: 0 0 1rem;
+}
+
+/* Selected tabs */
+html[data-layout="full"] .section-tabs__tab.active,
+html[data-layout="covers"] .section-tabs__tab.active {
+	background: var(--foreground);
+	color: var(--main-background);
+}
+html[data-layout="classic"] .section-tabs__tab.active {
+	box-shadow: inset 0 -2px 0 var(--primary-color);
+}
+
+/* Fonts, the same for all three */
+html:not([data-layout="original"]) body {
+	font-family: Barlow, "Open Sans", sans-serif;
+}
+html:not([data-layout="original"])
+	:is(h1, h2, h3, .app-sidebar__wordmark, .selection-bar strong) {
+	font-family: "Barlow Condensed", "Open Sans", sans-serif;
+	font-weight: 600;
+}
+html:not([data-layout="original"]) .queue-group__title {
+	font-family: inherit;
+	font-weight: 400;
+}
+html:not([data-layout="original"]) .download-title {
+	font-size: 1.625rem;
+}
+/* ===== Settings ===== */
+
+@media (min-width: 1000px) {
+	html:not([data-layout="original"]) .settings-page {
+		display: grid;
+		grid-template-columns: 11rem minmax(0, 46rem);
+		column-gap: 3rem;
+
+		& > * {
+			grid-column: 2;
+		}
+		& > h1 {
+			grid-column: 1 / -1;
+		}
+		& > .settings-nav {
+			position: sticky;
+			top: 0;
+			display: flex;
+			grid-row: 2 / span 13;
+			grid-column: 1;
+			flex-direction: column;
+			align-self: start;
+			gap: 2px;
+		}
+		& > .settings-nav button {
+			padding: 0.5rem 0.75rem;
+			border-radius: 4px;
+			background: transparent;
+			color: var(--foreground);
+			font-family: inherit;
+			font-size: 0.9375rem;
+			text-align: left;
+		}
+		& > .settings-nav button:hover {
+			background: var(--secondary-background);
+		}
+	}
+}

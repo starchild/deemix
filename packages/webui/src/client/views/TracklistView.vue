@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import QualityBadge from "@/components/globals/QualityBadge.vue";
+import { useTrackQualities } from "@/use/track-qualities";
 import { isEmpty } from "lodash-es";
 import { sendAddToQueue } from "@/utils/downloads";
 import { convertDuration } from "@/utils/utils";
@@ -17,6 +19,14 @@ const image = ref("");
 const type = ref("empty");
 const link = ref("");
 const body = ref([]);
+
+const qualities = useTrackQualities(() =>
+	type.value === "spotifyPlaylist"
+		? []
+		: (body.value ?? [])
+				.filter((track) => track.type === "track")
+				.map((track) => track.id)
+);
 
 function playPausePreview(e) {
 	emitter.emit("trackPreview:playPausePreview", e);
@@ -248,6 +258,7 @@ onMounted(() => {
 											? " " + track.title_version
 											: "")
 									}}
+									<QualityBadge :quality="qualities[track.id]" />
 								</div>
 							</td>
 							<router-link
